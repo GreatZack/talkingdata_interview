@@ -1,0 +1,18 @@
+services:
+  workbench:
+    build:
+      context: .
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    image: agent-workbench:latest
+    ports:
+      - "127.0.0.1:8080:8080"
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      PORT: "8080"
+    volumes:
+      - workbench-data:/data
+    restart: unless-stopped
+volumes:
+  workbench-data:
