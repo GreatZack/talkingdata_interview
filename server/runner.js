@@ -176,7 +176,8 @@ export function startTurn(id, prompt) {
       });
     }
     store.setStatus(id, 'idle');
-    broadcast(id, { type: 'turn', turnId: turn.id, status: store.getTurn(id, turn.id).status });
+    const status = store.getTurn(id, turn.id)?.status;
+    if (status) broadcast(id, { type: 'turn', turnId: turn.id, status });
   });
   return turn;
 }

@@ -74,8 +74,10 @@ app.patch('/api/sessions/:id', (req, res) => {
   res.json(s);
 });
 app.delete('/api/sessions/:id', (req, res) => {
-  runner.stop(req.params.id);
-  store.deleteSession(req.params.id);
+  const id = req.params.id;
+  if (!store.getSession(id)) return res.status(404).json({ error: 'not found' });
+  runner.stop(id);
+  store.deleteSession(id);
   res.json({ ok: true });
 });
 

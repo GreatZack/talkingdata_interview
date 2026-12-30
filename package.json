@@ -6,7 +6,8 @@
   "description": "云端 Agent 助手工作台：浏览器 + 容器内 Codex CLI",
   "scripts": {
     "start": "node server/index.js",
-    "smoke": "node scripts/smoke-codex.mjs"
+    "smoke": "node scripts/smoke-codex.mjs",
+    "test": "node scripts/test-delete-safety.mjs"
   },
   "dependencies": {
     "@openai/codex": "0.130.0",

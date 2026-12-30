@@ -66,15 +66,18 @@ export function listSessions() {
 }
 
 export function getSession(id) {
-  return state.sessions[id] || null;
+  return Object.hasOwn(state.sessions, id) ? state.sessions[id] : null;
 }
 
 export function deleteSession(id) {
+  const validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  if (!validId || !getSession(id)) return false;
   delete state.sessions[id];
   save();
   try {
     fs.rmSync(path.join(SESSIONS_DIR, id), { recursive: true, force: true });
   } catch {}
+  return true;
 }
 
 export function renameSession(id, title) {
