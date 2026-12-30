@@ -41,7 +41,9 @@ function broadcast(id, event) {
 runner.setBroadcast(broadcast);
 
 function err(res, e) {
-  res.status(e.code || 500).json({ error: e.message });
+  const candidate = Number(e.statusCode ?? e.status ?? e.code);
+  const status = Number.isInteger(candidate) && candidate >= 400 && candidate < 600 ? candidate : 500;
+  res.status(status).json({ error: e.message });
 }
 
 // ---- health ----
@@ -148,7 +150,13 @@ app.get('/api/sessions/:id/file', (req, res) => {
       return res.status(404).json({ error: 'file not found' });
     res.setHeader('Content-Type', files.mimeOf(target));
     if (req.query.download === '1') {
-      res.setHeader('Content-Disposition', `attachment; filename="${path.basename(target)}"`);
+      const basename = path.basename(target);
+      const fallback = basename.replace(/[^\w.\-]/g, '_');
+      const encoded = encodeURIComponent(basename).replace(
+        /['()*]/g,
+        (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase()
+      );
+      res.setHeader('Content-Disposition', `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`);
     }
     fs.createReadStream(target).pipe(res);
   } catch (e) {
@@ -157,6 +165,7 @@ app.get('/api/sessions/:id/file', (req, res) => {
 });
 
 const upload = multer({
+  defParamCharset: 'utf8',
   limits: { fileSize: 20 * 1024 * 1024 },
   storage: multer.diskStorage({
     destination(req, file, cb) {

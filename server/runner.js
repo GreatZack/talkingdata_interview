@@ -43,15 +43,15 @@ export function ensureCodexConfig() {
   fs.writeFileSync(path.join(home, 'config.toml'), toml);
 }
 
-function buildArgs(session, prompt) {
+function buildArgs(session) {
   const ws = store.workspaceDir(session.id);
   const base = ['--json', '--skip-git-repo-check', '-C', ws, '--sandbox', 'danger-full-access'];
   const model = process.env.AGENT_MODEL;
   if (model) base.push('-m', model);
   if (session.codexThreadId) {
-    return ['exec', ...base, 'resume', session.codexThreadId, '--all', prompt];
+    return ['exec', ...base, 'resume', session.codexThreadId, '--all', '-'];
   }
-  return ['exec', ...base, prompt];
+  return ['exec', ...base, '-'];
 }
 
 function normalize(item) {
@@ -126,12 +126,14 @@ export function startTurn(id, prompt) {
   store.updateTurn(id, turn.id, { status: 'running', startedAt: Date.now() });
   store.setStatus(id, 'running');
 
-  const child = spawn(process.execPath, [CODEX_JS, ...buildArgs(s, prompt)], {
+  const child = spawn(process.execPath, [CODEX_JS, ...buildArgs(s)], {
     cwd: store.workspaceDir(id),
     env: { ...process.env, CODEX_HOME: codexHome() },
     detached: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
+  child.stdin.on('error', () => {});
+  child.stdin.end(prompt);
   let stderr = '';
   child.stderr.on('data', (d) => (stderr += d.toString()));
   const rl = readline.createInterface({ input: child.stdout });

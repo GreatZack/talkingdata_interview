@@ -90,6 +90,22 @@ try {
   }
 
   const idle = await createSession();
+  const form = new FormData();
+  form.append('files', new Blob(['region,units\neast,2\n']), '销售数据.csv');
+  const uploadResponse = await fetch(base + `/api/sessions/${idle.id}/files`, {
+    method: 'POST',
+    body: form,
+  });
+  assert.equal(uploadResponse.status, 200);
+  const uploaded = await uploadResponse.json();
+  assert.equal(uploaded.uploaded[0].name, '销售数据.csv');
+  const download = await fetch(
+    base +
+      `/api/sessions/${idle.id}/file?path=${encodeURIComponent(uploaded.uploaded[0].path)}&download=1`
+  );
+  assert.equal(download.status, 200);
+  assert.match(download.headers.get('content-disposition') || '', /filename\*=UTF-8''/);
+  assert.equal(await download.text(), 'region,units\neast,2\n');
   const idleDelete = await fetch(base + '/api/sessions/' + idle.id, { method: 'DELETE' });
   assert.equal(idleDelete.status, 200);
 
@@ -97,9 +113,19 @@ try {
   const message = await fetch(base + `/api/sessions/${running.id}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: '等待模型响应' }),
+    body: JSON.stringify({ text: '- 总结这份数据' }),
   });
   assert.equal(message.status, 202);
+  await sleep(500);
+  const runningState = await (await fetch(base + '/api/sessions/' + running.id)).json();
+  const dashPromptChecked = process.platform !== 'win32';
+  if (dashPromptChecked) {
+    assert.equal(
+      runningState.status,
+      'running',
+      `以短横线开头的任务应正常等待模型响应：${JSON.stringify(runningState.turns.at(-1))}\n${output}`
+    );
+  }
   const runningDelete = await fetch(base + '/api/sessions/' + running.id, { method: 'DELETE' });
   assert.equal(runningDelete.status, 200);
 
@@ -110,7 +136,13 @@ try {
   assert.deepEqual(sessions, []);
   assert.ok(!output.includes('TypeError'), output);
 
-  console.log(JSON.stringify({ ok: true, traversalStatus: traversal.status, runningDeleteHealthy: true }, null, 2));
+  console.log(
+    JSON.stringify(
+      { ok: true, traversalStatus: traversal.status, runningDeleteHealthy: true, chineseFileDownload: true, dashPromptChecked },
+      null,
+      2
+    )
+  );
 } catch (error) {
   failure = error;
   console.error(error);

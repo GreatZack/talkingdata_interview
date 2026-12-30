@@ -60,6 +60,9 @@ docker compose up -d --build
 ## 验证
 
 ```bash
+# 核心接口回归：删除安全、中文文件名、短横线指令（使用临时目录和模拟端点）
+docker compose exec workbench npm test
+
 # 真实 CLI 冒烟（新任务 + resume），证据写入 docs/evidence/
 docker compose exec workbench node scripts/smoke-codex.mjs
 ```
