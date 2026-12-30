@@ -14,5 +14,8 @@
     "express": "^4.21.2",
     "marked": "^12.0.2",
     "multer": "^2.0.1"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
   }
 }

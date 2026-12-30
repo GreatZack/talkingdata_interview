@@ -7,7 +7,7 @@ import os from 'node:os';
 
 const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
 const model = process.env.AGENT_MODEL || 'gpt-4o';
-const wire = process.env.WIRE_API || 'chat';
+const wire = process.env.WIRE_API || 'responses';
 if (!process.env.OPENAI_API_KEY) {
   console.error('缺少 OPENAI_API_KEY');
   process.exit(2);
@@ -25,7 +25,8 @@ fs.writeFileSync(
 function run(args, label) {
   return new Promise((resolve, reject) => {
     const events = [];
-    const child = spawn('codex', args, {
+    const codexJs = path.resolve('node_modules/@openai/codex/bin/codex.js');
+    const child = spawn(process.execPath, [codexJs, ...args], {
       cwd: ws,
       env: { ...process.env, CODEX_HOME: home },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -56,7 +57,7 @@ const msg1 = r1.events.filter((e) => e.type === 'item.completed' && e.item?.type
 const done1 = r1.events.some((e) => e.type === 'turn.completed');
 let r2 = null;
 if (thread) {
-  r2 = await run(['exec', 'resume', thread, '--all', ...base, '再创建 hi.txt，内容为 hi，然后只回复 DONE2'], 'resume');
+  r2 = await run(['exec', ...base, 'resume', thread, '--all', '再创建 hi.txt，内容为 hi，然后只回复 DONE2'], 'resume');
 }
 const done2 = r2?.events.some((e) => e.type === 'turn.completed');
 const ok = r1.code === 0 && thread && msg1.length && done1 && done2 && fs.existsSync(path.join(ws, 'hello.txt')) && fs.existsSync(path.join(ws, 'hi.txt'));

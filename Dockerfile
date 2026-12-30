@@ -1,9 +1,14 @@
 FROM node:22-bookworm-slim
 ARG NPM_REGISTRY=https://registry.npmmirror.com
 RUN npm config set registry ${NPM_REGISTRY}
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git python3 python3-pandas python3-openpyxl zip ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+RUN set -e; \
+    for i in 1 2 3 4 5 6 7 8; do apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 && break || sleep 4; done; \
+    for i in 1 2 3 4 5 6 7 8; do \
+      apt-get install -y --no-install-recommends -o Acquire::Retries=5 -o Acquire::http::Timeout=30 \
+        git python3 python3-pandas python3-openpyxl zip ca-certificates && break || sleep 4; \
+    done; \
+    apt-get install -y --no-install-recommends git python3 python3-pandas python3-openpyxl zip ca-certificates; \
+    rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev

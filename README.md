@@ -40,7 +40,7 @@ docker compose up -d --build
 | `OPENAI_API_KEY` | 模型密钥（必填，仅存于容器 env） | `sk-...` |
 | `OPENAI_BASE_URL` | OpenAI 兼容端点 | `https://api.deepseek.com/v1` |
 | `AGENT_MODEL` | 模型名（需支持 tool calling） | `deepseek-chat` |
-| `WIRE_API` | 协议：兼容端点用 `chat`，官方 OpenAI 用 `responses` | `chat` |
+| `WIRE_API` | Codex 0.130 仅支持 `responses`；端点需支持 `/v1/responses` | `responses` |
 | `PORT` | 服务端口 | `8080` |
 | `TURN_TIMEOUT_MS` | 单轮超时 | `600000` |
 | `NPM_REGISTRY` | 构建用 npm 镜像 | `https://registry.npmmirror.com` |
@@ -66,6 +66,18 @@ docker compose exec workbench node scripts/smoke-codex.mjs
 
 运行截图与日志见 `docs/evidence/`。
 
+## 验证结果（实测）
+
+- **容器内真实冒烟 `ok=true`**：新任务与 resume 追问均 `turn.completed`，`hello.txt`/`hi.txt` 均生成（`docs/evidence/smoke-container.json`）。
+- **重启续聊**：`docker compose restart` 后会话保留（2→2），追问凭上下文答出之前生成的 `report.md` / `summary.xlsx`。
+- **代码开发演示**：生成 `csvstat.py` + `README.md` 并运行验证（截图 02/03）。
+- **日常分析演示**：上传销售 CSV + 会议纪要 → `report.md`（含毛利率 46.03% 等真实计算）+ `summary.xlsx`；追问追加 5 条要点与下季度建议（截图 04/05/06）。
+- **多会话**：列表并存、切换、刷新恢复（截图 07）。
+
+![代码开发任务](docs/evidence/02-code-done.png)
+
+![销售分析报告预览](docs/evidence/06-report-preview.png)
+
 ## 本地开发（不经 Docker）
 
 ```bash
@@ -79,7 +91,7 @@ npm start
 - 单用户、无多租户/鉴权；默认仅绑定 `127.0.0.1`，请勿直接暴露公网。
 - 容器即沙箱，agent 只能操作容器内环境，不能访问宿主桌面/本地应用；请勿挂载宿主敏感目录。
 - 持久化为 JSON 文件（单用户简化），非数据库；超大规模会话不适用。
-- 兼容端点 `wire_api=chat` 下无官方推理摘要等特性，UI 优雅缺省；模型需支持 tool calling。
+- Codex 0.130 仅支持 Responses 协议（`wire_api=responses`），兼容中继须支持 `/v1/responses`；模型需支持 tool calling。
 - 续聊依赖数据卷中的 `CODEX_HOME`；删除数据卷会丢失上下文。
 - 单轮有超时（默认 10 分钟）；无 HTTPS、无移动端深度适配。
 - 镜像含 python 数据栈（pandas/openpyxl）以支撑日常分析，体积偏大。

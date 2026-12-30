@@ -1,0 +1,17 @@
+{
+  "base": "http://127.0.0.1:8080",
+  "time": "2026-12-30T07:29:35.944Z",
+  "sessions": {
+    "A": {
+      "id": "fd153394-7ca6-4d0f-b0d2-b37dd66b3678",
+      "turn1": "idle",
+      "turn2": "idle"
+    },
+    "B": {
+      "id": "7d6335c5-d1d1-40f6-8e70-9404f124ed7a",
+      "turn1": "idle",
+      "turn2": "idle"
+    }
+  },
+  "ok": true
+}

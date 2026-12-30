@@ -2,7 +2,11 @@ import { spawn } from 'node:child_process';
 import readline from 'node:readline';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as store from './store.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CODEX_JS = path.resolve(__dirname, '..', 'node_modules/@openai/codex/bin/codex.js');
 
 const TIMEOUT = parseInt(process.env.TURN_TIMEOUT_MS || '600000', 10);
 const running = new Map();
@@ -24,7 +28,7 @@ export function ensureCodexConfig() {
   fs.mkdirSync(home, { recursive: true });
   const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
   const model = process.env.AGENT_MODEL || 'gpt-4o';
-  const wire = process.env.WIRE_API || 'chat';
+  const wire = process.env.WIRE_API || 'responses';
   const toml = [
     `model = "${model}"`,
     `model_provider = "workbench"`,
@@ -45,7 +49,7 @@ function buildArgs(session, prompt) {
   const model = process.env.AGENT_MODEL;
   if (model) base.push('-m', model);
   if (session.codexThreadId) {
-    return ['exec', 'resume', session.codexThreadId, '--all', ...base, prompt];
+    return ['exec', ...base, 'resume', session.codexThreadId, '--all', prompt];
   }
   return ['exec', ...base, prompt];
 }
@@ -122,7 +126,7 @@ export function startTurn(id, prompt) {
   store.updateTurn(id, turn.id, { status: 'running', startedAt: Date.now() });
   store.setStatus(id, 'running');
 
-  const child = spawn('codex', buildArgs(s, prompt), {
+  const child = spawn(process.execPath, [CODEX_JS, ...buildArgs(s, prompt)], {
     cwd: store.workspaceDir(id),
     env: { ...process.env, CODEX_HOME: codexHome() },
     detached: true,
